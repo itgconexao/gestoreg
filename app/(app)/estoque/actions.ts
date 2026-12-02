@@ -79,6 +79,60 @@ export async function criarCorte(
   return { n: n + 1, ok: `Corte "${nome.data}" adicionado.` };
 }
 
+export async function editarCorte(
+  anterior: EstadoForm,
+  formData: FormData,
+): Promise<EstadoForm> {
+  const n = anterior.n;
+  await exigirAdmin();
+
+  const corteId = Number(formData.get("corte_id"));
+  if (!Number.isInteger(corteId) || corteId <= 0) {
+    return { n, erro: "Escolha o corte." };
+  }
+
+  const nome = esquemaCorte.safeParse(
+    String(formData.get("nome") ?? "").replace(/\s+/g, " "),
+  );
+  if (!nome.success) {
+    return { n, erro: nome.error.issues[0]?.message ?? "Nome inválido." };
+  }
+
+  const supabase = await createClient();
+
+  // Nome repetido (sem diferenciar maiúsculas de minúsculas) em outro corte.
+  const padrao = nome.data.replace(/[\\%_]/g, "\\$&");
+  const repetido = await supabase
+    .from("cortes")
+    .select("id")
+    .ilike("nome", padrao)
+    .neq("id", corteId)
+    .limit(1);
+  if ((repetido.data ?? []).length > 0) {
+    return { n, erro: "Já existe outro corte com esse nome." };
+  }
+
+  const { data, error } = await supabase
+    .from("cortes")
+    .update({ nome: nome.data })
+    .eq("id", corteId)
+    .select("id");
+  if (error || (data ?? []).length === 0) {
+    return {
+      n,
+      erro:
+        error?.code === "23505"
+          ? "Já existe outro corte com esse nome."
+          : "Não foi possível salvar o corte.",
+    };
+  }
+
+  revalidatePath("/estoque");
+  revalidatePath("/receber");
+  revalidatePath("/retirar");
+  return { n: n + 1, ok: `Corte renomeado para "${nome.data}".` };
+}
+
 export async function apagarMovimento(id: number, _formData: FormData) {
   void _formData;
   await exigirAdmin();

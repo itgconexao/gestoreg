@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import { BotaoApagar } from "@/components/botao-apagar";
 import { FormFechamento } from "@/components/form-fechamento";
-import { FormContagem, FormNovoCorte } from "@/components/forms-admin";
+import {
+  FormContagem,
+  FormEditarCorte,
+  FormNovoCorte,
+} from "@/components/forms-admin";
 import Link from "next/link";
 import { getPerfil } from "@/lib/auth";
 import {
@@ -107,6 +111,16 @@ export default async function PaginaEstoque() {
       <section>
         <h2 className="mb-2 text-base font-bold">Novo corte</h2>
         <FormNovoCorte />
+      </section>
+
+      <section>
+        <h2 className="mb-1 text-base font-bold">Editar corte</h2>
+        <p className="mb-2 text-[13.5px] text-suave">
+          Muda o nome de um corte, por exemplo para incluir uma descrição. Os
+          registros e o saldo continuam os mesmos; os fechamentos já feitos
+          mantêm o nome que o corte tinha na época.
+        </p>
+        <FormEditarCorte cortes={cortes?.data ?? []} />
       </section>
 
       <section>
